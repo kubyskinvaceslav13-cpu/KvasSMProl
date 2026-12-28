@@ -1,0 +1,17 @@
+name: KvasSMPRol
+version: 1.0.0
+main: ru.kvassmp.rol.KvasSMPRolPlugin
+api-version: "1.21"
+softdepend:
+  - KvasSMPPrefix
+
+commands:
+  role:
+    description: Управление привилегиями
+    usage: /role <set|clear|list> [игрок] [id]
+    permission: kvassmp.role.admin
+
+permissions:
+  kvassmp.role.admin:
+    description: Выдача и снятие привилегий
+    default: op
