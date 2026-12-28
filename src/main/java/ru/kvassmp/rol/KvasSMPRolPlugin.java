@@ -12,10 +12,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scoreboard.Team;
 
+import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -30,7 +34,7 @@ public class KvasSMPRolPlugin extends JavaPlugin implements Listener {
         this.roleManager = new RoleManager(this);
         Bukkit.getPluginManager().registerEvents(this, this);
 
-        long interval = getConfig().getLong("settings.update-interval-ticks", 4L);
+        long interval = Math.max(1L, getConfig().getLong("settings.update-interval-ticks", 4L));
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             globalPhase = (globalPhase + 0.03) % 1.0;
             for (Player online : Bukkit.getOnlinePlayers()) {
@@ -66,7 +70,10 @@ public class KvasSMPRolPlugin extends JavaPlugin implements Listener {
     }
 
     private void updateNametagTeam(Player player, RoleDefinition role, Component tagComp, double phase) {
-        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        ScoreboardManager manager = Bukkit.getScoreboardManager();
+        if (manager == null) return;
+
+        Scoreboard board = manager.getMainScoreboard();
         String teamName = String.format("r%03d_%s", Math.max(0, 999 - role.priority()), role.id());
         if (teamName.length() > 16) teamName = teamName.substring(0, 16);
 
@@ -89,7 +96,7 @@ public class KvasSMPRolPlugin extends JavaPlugin implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
         RoleDefinition role = roleManager.resolveRole(player);
@@ -99,14 +106,38 @@ public class KvasSMPRolPlugin extends JavaPlugin implements Listener {
         final Component tagComp = GradientUtil.animatedGradient(role.tag(), role.colors(), phase);
         final Component nickComp = GradientUtil.animatedGradient(player.getName(), role.colors(), (phase + 0.25) % 1.0);
         final String space = getConfig().getString("settings.space-after-role", " ");
+        final Component suffixComp = resolvePrefixSuffix(player, phase);
 
-        event.renderer((source, sourceDisplayName, message, viewer) ->
-                tagComp
-                        .append(Component.text(space))
-                        .append(nickComp)
-                        .append(Component.text(": ", NamedTextColor.GRAY))
-                        .append(message)
-        );
+        event.renderer((source, sourceDisplayName, message, viewer) -> {
+            Component line = tagComp
+                    .append(Component.text(space))
+                    .append(nickComp);
+            if (suffixComp != null) {
+                line = line.append(Component.text(" ")).append(suffixComp);
+            }
+            return line
+                    .append(Component.text(": ", NamedTextColor.GRAY))
+                    .append(message);
+        });
+    }
+
+    private Component resolvePrefixSuffix(Player player, double phase) {
+        Plugin prefixPlugin = Bukkit.getPluginManager().getPlugin("KvasSMPPrefix");
+        if (prefixPlugin == null || !prefixPlugin.isEnabled()) return null;
+        try {
+            Method getManager = prefixPlugin.getClass().getMethod("getPrefixManager");
+            Object manager = getManager.invoke(prefixPlugin);
+            Method getActive = manager.getClass().getMethod("getActivePrefix", UUID.class);
+            Object active = getActive.invoke(manager, player.getUniqueId());
+            if (active == null) return null;
+
+            String suffix = (String) active.getClass().getMethod("suffix").invoke(active);
+            @SuppressWarnings("unchecked")
+            List<String> colors = (List<String>) active.getClass().getMethod("colors").invoke(active);
+            return GradientUtil.animatedGradient(suffix, colors, (phase + 0.5) % 1.0);
+        } catch (ReflectiveOperationException ignored) {
+            return null;
+        }
     }
 
     @Override
