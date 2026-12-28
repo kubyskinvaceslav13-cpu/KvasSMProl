@@ -1,0 +1,56 @@
+settings:
+  update-interval-ticks: 4
+  default-role: player
+  space-after-role: ' '
+
+roles:
+  player:
+    tag: '『 Игрок』'
+    priority: 10
+    speed: 0.05
+    permission: kvassmp.role.player
+    colors:
+      - '#6E6E6E'
+      - '#B8B8B8'
+      - '#DCDCDC'
+      - '#8A8A8A'
+  sponsor:
+    tag: '『 Спонсор』'
+    priority: 50
+    speed: 0.08
+    permission: kvassmp.role.sponsor
+    colors:
+      - '#FF1E1E'
+      - '#FF6A6A'
+      - '#FF004C'
+      - '#FF9999'
+  admin:
+    tag: '『 Админ』'
+    priority: 100
+    speed: 0.08
+    permission: kvassmp.role.admin_role
+    colors:
+      - '#990000'
+      - '#FF1111'
+      - '#660000'
+      - '#E63946'
+  helper:
+    tag: '『 Мл.Модер』'
+    priority: 70
+    speed: 0.07
+    permission: kvassmp.role.helper
+    colors:
+      - '#00B4FF'
+      - '#7CE8FF'
+      - '#0077FF'
+      - '#B8F3FF'
+  srmod:
+    tag: '『 Ст.Модер』'
+    priority: 85
+    speed: 0.07
+    permission: kvassmp.role.srmod
+    colors:
+      - '#0A1F66'
+      - '#1D4ED8'
+      - '#07133B'
+      - '#3B82F6'
